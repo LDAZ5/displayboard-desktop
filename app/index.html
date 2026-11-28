@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0f14">
+<title>Display Board</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen" style="display:none;align-items:center;justify-content:center;min-height:100dvh;background:var(--bg)">
+  <div style="width:min(360px,92vw);background:var(--surface);border:0.5px solid var(--border2);border-radius:16px;padding:32px">
+    <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--text);margin-bottom:6px">Display Board</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:28px">Sign in to your board</div>
+    <label style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px">Email</label>
+    <input type="email" id="login-email" placeholder="you@example.com"
+      style="width:100%;background:var(--surface2);border:0.5px solid var(--border2);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'Inter',sans-serif;font-size:13px;margin-bottom:12px;outline:none;box-sizing:border-box"
+      onkeydown="if(event.key==='Enter')document.getElementById('login-password').focus()"/>
+    <label style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px">Password</label>
+    <input type="password" id="login-password" placeholder="••••••••"
+      style="width:100%;background:var(--surface2);border:0.5px solid var(--border2);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'Inter',sans-serif;font-size:13px;margin-bottom:16px;outline:none;box-sizing:border-box"
+      onkeydown="if(event.key==='Enter')submitLogin()"/>
+    <div id="login-error" style="font-size:12px;color:#f87171;margin-bottom:12px;min-height:16px"></div>
+    <button id="login-btn" onclick="submitLogin()"
+      style="width:100%;background:var(--accent);color:#000;border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif">
+      Sign in
+    </button>
+    <button onclick="startGuest()"
+      style="width:100%;margin-top:10px;background:transparent;color:var(--text2);border:0.5px solid var(--border2);border-radius:8px;padding:11px;font-size:13px;cursor:pointer;font-family:'Inter',sans-serif">
+      Continue without an account
+    </button>
+    <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5">Without an account your board is saved on this device only. Stocks and the Outlook calendar need an account.</div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none;width:100%;height:100dvh">
+
+  <div class="sync-bar" id="sync-bar">
+    <span id="sync-dot" class="sync-dot"></span>
+    <span id="sync-label">Connecting...</span>
+  </div>
+
+  <nav class="sidebar">
+    <div class="sidebar-top">
+      <div class="nav-btn active" data-screen="home" title="Home" onclick="switchScreen('home',this)">
+        <svg viewBox="0 0 20 20" fill="none"><path d="M3 10.5L10 4l7 6.5V17a1 1 0 01-1 1H4a1 1 0 01-1-1v-6.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      </div>
+      <div id="dash-tab-buttons"></div>
+      <div id="web-tab-buttons"></div>
+      <div class="nav-btn" title="New tab" onclick="openTabModal()">
+        <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="nav-btn" title="Widget library (W)" onclick="openLibrary()">
+        <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/><rect x="11" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M14 11v6M11 14h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </div>
+      <div class="nav-btn" title="Customize" onclick="openCustomize()">
+        <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.4"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.22 4.22l1.42 1.42M14.36 14.36l1.42 1.42M4.22 15.78l1.42-1.42M14.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="screen active" id="screen-home"><div class="widget-grid" id="widget-grid"></div></div>
+  </main>
+
+</div><!-- end #app -->
+
+<!-- CUSTOMIZE PANEL -->
+<div class="overlay" id="customize-overlay" onclick="closeCustomize()"></div>
+<div class="customize-panel" id="customize-panel">
+  <div class="cp-header">
+    <h2>Customize</h2>
+    <button class="close-btn" onclick="closeCustomize()">✕</button>
+  </div>
+  <div class="cp-section" style="padding-bottom:12px;border-bottom:0.5px solid var(--border);margin-bottom:16px">
+    <div style="font-size:12px;color:var(--text2)" id="user-info"></div>
+    <button class="action-btn" style="margin-top:6px;color:#f87171" id="signout-btn" onclick="logout()">Sign out</button>
+  </div>
+  <div class="cp-section"><div class="cp-label">Dashboard tabs</div><div id="dashtabs-list-cp"></div><button class="action-btn" onclick="openTabModal()" style="margin-top:8px">+ Add tab</button></div>
+  <div class="cp-section">
+    <div class="cp-label">Theme</div>
+    <div class="theme-options">
+      <div class="theme-swatch" data-theme="dark"   onclick="setTheme('dark')">  <span style="background:#0d0f14"></span>Dark</div>
+      <div class="theme-swatch" data-theme="dim"    onclick="setTheme('dim')">   <span style="background:#1a1d27"></span>Dim</div>
+      <div class="theme-swatch" data-theme="light"  onclick="setTheme('light')"> <span style="background:#f0f2f7;border:1px solid #ccc"></span>Light</div>
+      <div class="theme-swatch" data-theme="forest" onclick="setTheme('forest')"><span style="background:#0a1410"></span>Forest</div>
+      <div class="theme-swatch" data-theme="ocean"  onclick="setTheme('ocean')"> <span style="background:#060d1e"></span>Ocean</div>
+    </div>
+  </div>
+  <div class="cp-section">
+    <div class="cp-label">Accent</div>
+    <div class="accent-options">
+      <div class="accent-dot" data-accent="green"  onclick="setAccent('green')"  style="background:#4ade80"></div>
+      <div class="accent-dot" data-accent="blue"   onclick="setAccent('blue')"   style="background:#38bdf8"></div>
+      <div class="accent-dot" data-accent="purple" onclick="setAccent('purple')" style="background:#a78bfa"></div>
+      <div class="accent-dot" data-accent="orange" onclick="setAccent('orange')" style="background:#fb923c"></div>
+      <div class="accent-dot" data-accent="pink"   onclick="setAccent('pink')"   style="background:#f472b6"></div>
+      <div class="accent-dot" data-accent="gold"   onclick="setAccent('gold')"   style="background:#fbbf24"></div>
+    </div>
+  </div>
+  <div class="cp-section">
+    <div class="cp-label">Layout</div>
+    <div class="layout-options">
+      <button class="layout-btn" onclick="setLayout('grid',this)">Grid</button>
+      <button class="layout-btn" onclick="setLayout('freeform',this)">Freeform</button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px">Freeform: drag to move, pull edges to resize with mouse or touch</div>
+    <div style="font-size:11px;color:var(--text2);margin-top:8px" id="layout-profile"></div>
+    <button class="action-btn" style="margin-top:6px" onclick="resetScreenLayout()">Reset this device's layout</button>
+  </div>
+
+  <div class="cp-section">
+    <div class="cp-label">Sync</div>
+    <div id="sync-note" style="font-size:11px;color:var(--text2);line-height:1.7">All changes sync across devices.</div>
+    <div style="font-size:10px;color:var(--muted);margin-top:6px" id="cp-last-sync">Last sync: --</div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="overlay" id="exam-overlay" onclick="closeExamModal()"></div>
+<div class="modal" id="exam-modal">
+  <h3>Exam countdown</h3>
+  <div id="exam-list-modal" style="margin-bottom:14px"></div>
+  <label>Exam name</label><input type="text" id="exam-name-input" placeholder="e.g. ATI Endocrine Final" onkeydown="if(event.key==='Enter')addExam()"/>
+  <label>Date</label><input type="date" id="exam-date-input" onkeydown="if(event.key==='Enter')addExam()"/>
+  <div class="modal-btns">
+    <button class="btn-cancel" onclick="closeExamModal()">Done</button>
+    <button class="btn-primary" onclick="addExam()">Add exam</button>
+  </div>
+</div>
+
+<div class="overlay" id="reading-overlay" onclick="closeReadingEditor()"></div>
+<div class="modal modal-lg" id="reading-modal">
+  <h3>Reading lists</h3>
+  <div id="reading-edit-body" style="max-height:60vh;overflow-y:auto;margin-bottom:12px"></div>
+  <div class="modal-btns" style="margin-top:16px">
+    <button class="btn-cancel" onclick="closeReadingEditor()">Cancel</button>
+    <button class="btn-primary" onclick="saveReadingList()">Save</button>
+  </div>
+</div>
+
+<div class="overlay" id="stocks-overlay" onclick="closeStocksEditor()"></div>
+<div class="modal modal-lg" id="stocks-modal">
+  <h3>Customize watchlist</h3>
+  <div id="stocks-edit-body" style="max-height:55vh;overflow-y:auto;margin-bottom:12px"></div>
+  <div class="modal-btns">
+    <button class="btn-cancel" onclick="closeStocksEditor()">Cancel</button>
+    <button class="btn-primary" onclick="saveStocksEditor()">Save</button>
+  </div>
+</div>
+
+<div class="overlay" id="webtab-overlay" onclick="closeWebTabModal()"></div>
+<div class="modal" id="webtab-modal">
+  <h3>Website tab</h3>
+  <label>Tab name</label><input type="text" id="wt-name-input" placeholder="e.g. Khan Academy"/>
+  <label>URL</label><input type="url" id="wt-url-input" placeholder="https://..."/>
+  <div class="modal-btns">
+    <button class="btn-cancel" onclick="closeWebTabModal()">Cancel</button>
+    <button class="btn-primary" onclick="saveWebTab()">Save</button>
+  </div>
+</div>
+
+<div class="overlay" id="tab-overlay" onclick="closeTabModal()"></div>
+<div class="modal" id="tab-modal">
+  <h3 id="tab-modal-title">New tab</h3>
+  <label>Tab name</label><input type="text" id="tab-name-input" maxlength="24" placeholder="e.g. Study" onkeydown="if(event.key==='Enter')saveTab();if(event.key==='Escape')closeTabModal()"/>
+  <div class="modal-btns">
+    <button class="btn-cancel" onclick="closeTabModal()">Cancel</button>
+    <button class="btn-primary" id="tab-save-btn" onclick="saveTab()">Create tab</button>
+  </div>
+</div>
+
+<div class="overlay" id="lib-overlay" onclick="closeLibrary()"></div>
+<div class="modal modal-lg" id="lib-modal">
+  <h3>Widget library</h3>
+  <div id="lib-body"></div>
+  <div class="modal-btns"><button class="btn-primary" onclick="closeLibrary()">Done</button></div>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/widgets.js"></script>
+<script src="/js/rotator.js"></script>
+<script src="/js/portfolio.js"></script>
+<script src="/js/screens.js"></script>
+<script src="/js/library.js"></script>
+</body>
+</html>

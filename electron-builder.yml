@@ -1,0 +1,36 @@
+appId: com.displayboard.app
+productName: Display Board
+directories:
+  output: dist
+  buildResources: build
+files:
+  - src/**
+  - app/**
+  - package.json
+asar: true
+
+# Auto-update feed. Use a PUBLIC repo (releases only is fine). A private repo would need a token
+# shipped inside the app.
+publish:
+  provider: github
+  owner: LDAZ5
+  repo: displayboard-desktop
+  releaseType: release
+
+mac:
+  category: public.app-category.productivity
+  target:
+    - { target: dmg, arch: [arm64, x64] }
+    - { target: zip, arch: [arm64, x64] }   # the updater downloads the zip, not the dmg
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  notarize: true   # needs APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID in the environment
+
+win:
+  target:
+    - { target: nsis, arch: [x64] }
+
+nsis:
+  oneClick: true            # one click install, per user, no UAC prompt, updates install silently
+  perMachine: false
+  deleteAppDataOnUninstall: false
