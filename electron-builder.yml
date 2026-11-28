@@ -24,7 +24,7 @@ mac:
     - { target: zip, arch: [arm64, x64] }   # the updater downloads the zip, not the dmg
   hardenedRuntime: true
   gatekeeperAssess: false
-  notarize: true   # needs APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID in the environment
+  notarize: false   # needs APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID in the environment
 
 win:
   target:
